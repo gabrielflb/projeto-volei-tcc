@@ -52,7 +52,11 @@ npm install
 npm start
 ```
 
-## Credenciais de Demonstração (Seed Inicial)
+## Demonstração Online (GitHub Pages)
+
+- **Site / Frontend Demo:** https://gabrielflb.github.io/projeto-volei-tcc/
+
+## Credenciais de Demonstração (Seed Inicial / Modo Demo)
 
 - **Professor Master:** `professor@projetovolei.com` / `123456`
-- **Aluno (Mock):** `lucas.silva@vpv.org` / `123456`
+- **Aluno (Mock):** `mariana.costa@vpv.org.br` / `123456`

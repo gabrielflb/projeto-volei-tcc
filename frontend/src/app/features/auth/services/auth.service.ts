@@ -1,8 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, of, tap, throwError } from 'rxjs';
 import { API_CONFIG } from '../../../core/config/api.config';
+import { ALUNOS_MOCK, PROFESSORES_MOCK } from '../../../core/mocks/vpv-mock-data';
 import { TokenStorageService } from '../../../core/services/token-storage.service';
 import { AuthenticatedUser, LoginRequest, LoginResponse } from '../models/auth.models';
 
@@ -29,11 +30,57 @@ export class AuthService {
     const url = `${API_CONFIG.baseUrl}${API_CONFIG.endpoints.login}`;
 
     return this.http.post<LoginResponse>(url, credentials).pipe(
+      catchError((err: HttpErrorResponse) => {
+        const backendIndisponivel = err.status === 0 || err.status === 404 || err.status >= 502;
+        if (backendIndisponivel) {
+          const demoResponse = this.tentarLoginDemo(credentials);
+          if (demoResponse) {
+            return of(demoResponse);
+          }
+        }
+        return throwError(() => err);
+      }),
       tap((response) => {
         this.tokenStorage.saveToken(response.accessToken, response.expiresIn, rememberMe);
         this.userSignal.set(this.decodeJwtPayload(response.accessToken));
       }),
     );
+  }
+
+  private tentarLoginDemo(credentials: LoginRequest): LoginResponse | null {
+    const email = credentials.email.trim().toLowerCase();
+    const senha = credentials.password.trim();
+    if (senha !== '123456') {
+      return null;
+    }
+
+    const prof = PROFESSORES_MOCK.find((p) => p.email.toLowerCase() === email);
+    if (prof) {
+      return this.gerarTokenDemo(String(prof.usuarioId), prof.email, 'ROLE_PROFESSOR');
+    }
+
+    const aluno = ALUNOS_MOCK.find((a) => (a.email ?? '').toLowerCase() === email);
+    if (aluno && aluno.email) {
+      return this.gerarTokenDemo(String(aluno.id), aluno.email, 'ROLE_ALUNO');
+    }
+
+    return null;
+  }
+
+  private gerarTokenDemo(sub: string, email: string, scope: string): LoginResponse {
+    const header = this.toBase64Url(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+    const payload = this.toBase64Url(JSON.stringify({ sub, email, scope, demo: true }));
+    return {
+      accessToken: `${header}.${payload}.demo-vpv`,
+      expiresIn: 7200,
+    };
+  }
+
+  private toBase64Url(value: string): string {
+    return btoa(unescape(encodeURIComponent(value)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
   }
 
   logout(): void {

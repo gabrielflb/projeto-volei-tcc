@@ -6,6 +6,7 @@
     "start": "ng serve --proxy-config proxy.conf.json",
     "start:ssl": "ng serve --ssl --proxy-config proxy.conf.json",
     "build": "ng build",
+    "build:pages": "ng build --base-href /projeto-volei-tcc/",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },

@@ -1,6 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { from, switchMap } from 'rxjs';
+import { catchError, from, switchMap } from 'rxjs';
 import {
   RSA_ENCRYPTION_HEADER,
   RSA_ENCRYPTION_SCHEME,
@@ -36,5 +36,6 @@ export const rsaEncryptionInterceptor: HttpInterceptorFn = (req, next) => {
       });
       return next(encryptedRequest);
     }),
+    catchError(() => next(req)),
   );
 };
