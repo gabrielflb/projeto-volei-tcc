@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  /* Cor principal: Abóbora (VPV) */
+  --color-vpv-50: #fff7ed;
+  --color-vpv-100: #ffedd5;
+  --color-vpv-200: #fed7aa;
+  --color-vpv-300: #fdba74;
+  --color-vpv-400: #fb923c;
+  --color-vpv-500: #f97316;
+  --color-vpv-600: #ea580c;
+  --color-vpv-700: #c2410c;
+  --color-vpv-800: #9a3412;
+  --color-vpv-900: #7c2d12;
+  --color-vpv-950: #431407;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    height: 100%;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* =========================================================
+   VPV Motion Design System
+   ========================================================= */
+@keyframes vpvFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vpvScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes vpvFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(8deg);
+  }
+}
+
+@keyframes vpvFloatSlow {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(12px, -16px) scale(1.06);
+  }
+}
+
+@keyframes vpvBallSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vpvBallBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-18px) scale(1.03);
+  }
+  55% {
+    transform: translateY(-18px) scale(1.03);
+  }
+}
+
+@keyframes vpvShadowPulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleX(0.62);
+    opacity: 0.18;
+  }
+}
+
+@keyframes vpvCourtDraw {
+  0% {
+    stroke-dashoffset: 1600;
+    opacity: 0.15;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes vpvDashFlow {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vpvMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes vpvShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.vpv-animate-fade-up {
+  animation: vpvFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vpv-animate-scale-in {
+  animation: vpvScaleIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vpv-animate-float {
+  animation: vpvFloat 5.2s ease-in-out infinite;
+}
+
+.vpv-animate-float-slow {
+  animation: vpvFloatSlow 9s ease-in-out infinite;
+}
+
+.vpv-animate-ball-spin {
+  animation: vpvBallSpin 14s linear infinite;
+}
+
+.vpv-animate-ball-bounce {
+  animation: vpvBallBounce 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.vpv-animate-shadow-pulse {
+  animation: vpvShadowPulse 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.vpv-court-draw {
+  stroke-dasharray: 1600;
+  animation: vpvCourtDraw 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.vpv-dash-flow {
+  stroke-dasharray: 10 14;
+  animation: vpvDashFlow 1.8s linear infinite;
+}
+
+.vpv-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: vpvMarquee 26s linear infinite;
+}
+
+.vpv-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.vpv-shimmer-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.vpv-shimmer-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.vpv-shimmer-btn:hover::after {
+  animation: vpvShimmer 0.85s ease forwards;
+}
+
+/* Scroll reveal states managed by [vpvReveal] */
+.vpv-reveal {
+  opacity: 0;
+  transform: translateY(24px) scale(0.985);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.vpv-reveal.vpv-reveal-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vpv-animate-fade-up,
+  .vpv-animate-scale-in,
+  .vpv-animate-float,
+  .vpv-animate-float-slow,
+  .vpv-animate-ball-spin,
+  .vpv-animate-ball-bounce,
+  .vpv-animate-shadow-pulse,
+  .vpv-court-draw,
+  .vpv-dash-flow,
+  .vpv-marquee-track {
+    animation: none !important;
+  }
+
+  .vpv-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

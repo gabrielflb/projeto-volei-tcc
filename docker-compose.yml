@@ -1,0 +1,98 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: vpv-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-projeto_volei}
+      POSTGRES_USER: ${DB_USERNAME:-postgress}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - vpv_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgress} -d ${DB_NAME:-projeto_volei}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vpv-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vpv-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8443
+      SSL_ENABLED: ${SSL_ENABLED:-true}
+      SSL_KEY_STORE: ${SSL_KEY_STORE:-classpath:keystore/vpv-keystore.p12}
+      SSL_KEY_STORE_PASSWORD: ${SSL_KEY_STORE_PASSWORD:-vpvssl123}
+      SSL_KEY_ALIAS: ${SSL_KEY_ALIAS:-vpv-ssl}
+
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-projeto_volei}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      JPA_SHOW_SQL: ${JPA_SHOW_SQL:-false}
+
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-classpath:app.pub}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-classpath:app.key}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600}
+      CRYPTO_REQUIRE_RSA_PAYLOAD: ${CRYPTO_REQUIRE_RSA_PAYLOAD:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
+
+      PROFESSOR_MASTER_ENABLED: ${PROFESSOR_MASTER_ENABLED:-true}
+      PROFESSOR_MASTER_NOME: ${PROFESSOR_MASTER_NOME:-Professor Master}
+      PROFESSOR_MASTER_EMAIL: ${PROFESSOR_MASTER_EMAIL:-professor@projetovolei.com}
+      PROFESSOR_MASTER_SENHA: ${PROFESSOR_MASTER_SENHA:-123456}
+      MOCK_SEED_ENABLED: ${MOCK_SEED_ENABLED:-true}
+
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-changeme}
+      PGVECTOR_INIT_SCHEMA: ${PGVECTOR_INIT_SCHEMA:-false}
+
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      NOTIFICACAO_EMAIL_ENABLED: ${NOTIFICACAO_EMAIL_ENABLED:-false}
+      NOTIFICACAO_EMAIL_FROM: ${NOTIFICACAO_EMAIL_FROM:-nao-responder@projetovolei.com}
+
+      NOTIFICACAO_WHATSAPP_ENABLED: ${NOTIFICACAO_WHATSAPP_ENABLED:-false}
+      WHATSAPP_API_URL: ${WHATSAPP_API_URL:-https://graph.facebook.com/v21.0/SEU_PHONE_NUMBER_ID/messages}
+      WHATSAPP_API_TOKEN: ${WHATSAPP_API_TOKEN:-}
+      WHATSAPP_COUNTRY_CODE: ${WHATSAPP_COUNTRY_CODE:-55}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${SERVER_PORT:-8443}:8443"
+    networks:
+      - vpv-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vpv-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_HTTP_PORT:-4200}:80"
+      - "${FRONTEND_HTTPS_PORT:-4443}:443"
+    networks:
+      - vpv-network
+
+volumes:
+  vpv_postgres_data:
+    driver: local
+
+networks:
+  vpv-network:
+    driver: bridge
