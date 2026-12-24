@@ -49,6 +49,11 @@ public class CampeonatoControllerImpl implements CampeonatoControllerApi {
     }
 
     @Override
+    public ResponseEntity<CampeonatoResponseDto> lancarResultado(Long id, LancarResultadoCampeonatoRequestDto request) {
+        return ResponseEntity.ok(campeonatoService.lancarResultado(id, request));
+    }
+
+    @Override
     public ResponseEntity<Void> remover(Long id) {
         campeonatoService.remover(id);
         return ResponseEntity.noContent().build();

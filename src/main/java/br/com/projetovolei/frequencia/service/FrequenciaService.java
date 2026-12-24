@@ -1,15 +1,20 @@
 package br.com.projetovolei.frequencia.service;
 
 import br.com.projetovolei.professor.service.ProfessorService;
-import br.com.projetovolei.frequencia.domain.dto.*;
 import br.com.projetovolei.aluno.domain.entity.Aluno;
-import br.com.projetovolei.frequencia.domain.entity.Frequencia;
-import br.com.projetovolei.professor.domain.entity.Professor;
-import br.com.projetovolei.frequencia.domain.enums.StatusPresenca;
-import br.com.projetovolei.exception.RegraNegocioException;
-import br.com.projetovolei.frequencia.mapper.FrequenciaMapper;
+import br.com.projetovolei.aluno.domain.enums.DivisaoTurma;
+import br.com.projetovolei.aluno.domain.enums.GeneroTurma;
 import br.com.projetovolei.aluno.repository.interfaces.AlunoRepository;
+import br.com.projetovolei.exception.RegraNegocioException;
+import br.com.projetovolei.frequencia.domain.dto.*;
+import br.com.projetovolei.frequencia.domain.entity.AulaChamada;
+import br.com.projetovolei.frequencia.domain.entity.ConvidadoAula;
+import br.com.projetovolei.frequencia.domain.entity.Frequencia;
+import br.com.projetovolei.frequencia.domain.enums.StatusPresenca;
+import br.com.projetovolei.frequencia.mapper.FrequenciaMapper;
+import br.com.projetovolei.frequencia.repository.interfaces.AulaChamadaRepository;
 import br.com.projetovolei.frequencia.repository.interfaces.FrequenciaRepository;
+import br.com.projetovolei.professor.domain.entity.Professor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,6 +30,7 @@ import java.util.stream.Collectors;
 public class FrequenciaService {
 
     private final FrequenciaRepository frequenciaRepository;
+    private final AulaChamadaRepository aulaChamadaRepository;
     private final AlunoRepository alunoRepository;
     private final ProfessorService professorService;
     private final FrequenciaMapper frequenciaMapper;
@@ -76,6 +82,154 @@ public class FrequenciaService {
         }
 
         return frequenciaMapper.toResponseDtoList(frequenciaRepository.saveAll(registrosParaSalvar));
+    }
+
+    @Transactional
+    public AulaChamadaResponseDto lancarAulaChamada(LancarAulaChamadaRequestDto request) {
+        List<ItemPresencaAulaDto> itens = request.getRegistros() != null ? request.getRegistros() : List.of();
+        List<ConvidadoAulaRequestDto> convidadosReq = request.getConvidados() != null ? request.getConvidados() : List.of();
+
+        if (itens.isEmpty() && convidadosReq.isEmpty()) {
+            throw new RegraNegocioException("Inclua ao menos um aluno ou convidado para lançar a aula.");
+        }
+
+        Professor professor = professorService.obterProfessorAutenticado();
+
+        AulaChamada aula = AulaChamada.builder()
+                .titulo(request.getTitulo().trim())
+                .dataAula(request.getDataAula())
+                .divisaoTurma(request.getDivisaoTurma())
+                .generoTurma(request.getGeneroTurma())
+                .observacao(normalizarTextoOpcional(request.getObservacao()))
+                .professorResponsavel(professor)
+                .build();
+
+        for (ConvidadoAulaRequestDto convidadoDto : convidadosReq) {
+            if (convidadoDto.getNome() == null || convidadoDto.getNome().isBlank()) {
+                continue;
+            }
+            aula.adicionarConvidado(ConvidadoAula.builder()
+                    .nome(convidadoDto.getNome().trim())
+                    .telefone(normalizarTextoOpcional(convidadoDto.getTelefone()))
+                    .observacao(normalizarTextoOpcional(convidadoDto.getObservacao()))
+                    .presente(convidadoDto.getPresente() == null || convidadoDto.getPresente())
+                    .build());
+        }
+
+        AulaChamada aulaSalva = aulaChamadaRepository.save(aula);
+
+        Set<Long> alunosProcessados = new HashSet<>();
+        List<Frequencia> registrosParaSalvar = new ArrayList<>();
+
+        for (ItemPresencaAulaDto item : itens) {
+            if (!alunosProcessados.add(item.getAlunoId())) {
+                throw new RegraNegocioException("Aluno duplicado na mesma chamada da aula: id " + item.getAlunoId());
+            }
+
+            Aluno aluno = obterAlunoOuFalhar(item.getAlunoId());
+            boolean deOutraTurma = Boolean.TRUE.equals(item.getAlunoOutraTurma())
+                    || ehAlunoDeOutraTurma(aluno, request.getDivisaoTurma(), request.getGeneroTurma());
+
+            Frequencia frequencia = frequenciaRepository
+                    .findByAlunoIdAndDataTreino(aluno.getId(), request.getDataAula())
+                    .orElseGet(() -> Frequencia.builder()
+                            .aluno(aluno)
+                            .dataTreino(request.getDataAula())
+                            .build());
+
+            frequencia.setProfessorResponsavel(professor);
+            frequencia.setAula(aulaSalva);
+            frequencia.setAlunoOutraTurma(deOutraTurma);
+            frequencia.setStatus(item.getStatus());
+            frequencia.setObservacao(montarObservacaoAula(item.getObservacao(), deOutraTurma, aulaSalva.getTitulo()));
+            registrosParaSalvar.add(frequencia);
+        }
+
+        List<Frequencia> registrosSalvos = registrosParaSalvar.isEmpty()
+                ? List.of()
+                : frequenciaRepository.saveAll(registrosParaSalvar);
+
+        return montarAulaChamadaResponse(aulaSalva, registrosSalvos);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AulaChamadaResponseDto> listarAulasChamada(DivisaoTurma divisaoTurma, GeneroTurma generoTurma) {
+        List<AulaChamada> aulas = aulaChamadaRepository.buscarTodasDetalhadas().stream()
+                .filter(a -> divisaoTurma == null || a.getDivisaoTurma() == divisaoTurma)
+                .filter(a -> generoTurma == null || a.getGeneroTurma() == generoTurma)
+                .toList();
+
+        if (aulas.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> aulaIds = aulas.stream().map(AulaChamada::getId).toList();
+        Map<Long, List<Frequencia>> registrosPorAula = frequenciaRepository.buscarPorAulaIds(aulaIds).stream()
+                .filter(f -> f.getAula() != null && f.getAula().getId() != null)
+                .collect(Collectors.groupingBy(f -> f.getAula().getId()));
+
+        return aulas.stream()
+                .map(aula -> montarAulaChamadaResponse(aula, registrosPorAula.getOrDefault(aula.getId(), List.of())))
+                .toList();
+    }
+
+    private AulaChamadaResponseDto montarAulaChamadaResponse(AulaChamada aula, List<Frequencia> registros) {
+        long presentes = registros.stream().filter(f -> f.getStatus().contaComoPresenca()).count();
+        long faltas = registros.stream().filter(f -> !f.getStatus().contaComoPresenca()).count();
+        long outraTurma = registros.stream().filter(f -> Boolean.TRUE.equals(f.getAlunoOutraTurma())).count();
+
+        List<ConvidadoAulaResponseDto> convidadosDto = (aula.getConvidados() == null ? List.<ConvidadoAula>of() : aula.getConvidados())
+                .stream()
+                .map(c -> ConvidadoAulaResponseDto.builder()
+                        .id(c.getId())
+                        .nome(c.getNome())
+                        .telefone(c.getTelefone())
+                        .observacao(c.getObservacao())
+                        .presente(Boolean.TRUE.equals(c.getPresente()))
+                        .build())
+                .toList();
+
+        long convidadosPresentes = convidadosDto.stream().filter(c -> Boolean.TRUE.equals(c.getPresente())).count();
+        String nomeProfessor = aula.getProfessorResponsavel() != null && aula.getProfessorResponsavel().getUsuario() != null
+                ? aula.getProfessorResponsavel().getUsuario().getNome()
+                : null;
+
+        return AulaChamadaResponseDto.builder()
+                .id(aula.getId())
+                .titulo(aula.getTitulo())
+                .dataAula(aula.getDataAula())
+                .divisaoTurma(aula.getDivisaoTurma())
+                .generoTurma(aula.getGeneroTurma())
+                .observacao(aula.getObservacao())
+                .professorResponsavelId(aula.getProfessorResponsavel() != null ? aula.getProfessorResponsavel().getId() : null)
+                .professorResponsavelNome(nomeProfessor)
+                .totalPresentes(presentes)
+                .totalFaltas(faltas)
+                .totalOutraTurma(outraTurma)
+                .totalConvidados(convidadosPresentes)
+                .registros(frequenciaMapper.toResponseDtoList(registros))
+                .convidados(convidadosDto)
+                .dataCriacao(aula.getDataCriacao())
+                .build();
+    }
+
+    private boolean ehAlunoDeOutraTurma(Aluno aluno, DivisaoTurma divisaoAula, GeneroTurma generoAula) {
+        boolean divisaoDiferente = aluno.getDivisaoTurma() != null && aluno.getDivisaoTurma() != divisaoAula;
+        boolean generoDiferente = generoAula != GeneroTurma.MISTO
+                && aluno.getGeneroTurma() != null
+                && aluno.getGeneroTurma() != generoAula;
+        return divisaoDiferente || generoDiferente;
+    }
+
+    private String montarObservacaoAula(String obsItem, boolean deOutraTurma, String tituloAula) {
+        if (obsItem != null && !obsItem.isBlank()) {
+            return obsItem.trim();
+        }
+        return deOutraTurma ? "Participação como aluno de outra turma em: " + tituloAula : null;
+    }
+
+    private String normalizarTextoOpcional(String valor) {
+        return (valor == null || valor.isBlank()) ? null : valor.trim();
     }
 
     @Transactional(readOnly = true)

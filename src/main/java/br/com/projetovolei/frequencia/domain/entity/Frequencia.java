@@ -40,6 +40,14 @@ public class Frequencia {
     @JoinColumn(name = "professor_responsavel_id", nullable = false)
     private Professor professorResponsavel;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "aula_id")
+    private AulaChamada aula;
+
+    @Column(name = "aluno_outra_turma", nullable = false)
+    @Builder.Default
+    private Boolean alunoOutraTurma = false;
+
     @Column(name = "data_treino", nullable = false)
     private LocalDate dataTreino;
 

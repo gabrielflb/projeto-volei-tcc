@@ -28,6 +28,10 @@ public class CampeonatoResponseDto {
     private DivisaoTurma divisaoTurma;
     private GeneroTurma generoTurma;
     private Boolean ativo;
+    private Integer colocacaoEquipe;
+    private String resultadoEquipe;
+    private String observacaoResultado;
+    private LocalDateTime dataResultado;
     private LocalDateTime dataCadastro;
     private Long professorResponsavelId;
     private String professorResponsavelNome;

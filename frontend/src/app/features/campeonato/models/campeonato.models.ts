@@ -22,10 +22,22 @@ export interface Campeonato {
   divisaoTurma: DivisaoTurma | null;
   generoTurma: GeneroCampeonato | null;
   ativo: boolean;
+  colocacaoEquipe?: number | null;
+  resultadoEquipe?: string | null;
+  observacaoResultado?: string | null;
+  dataResultado?: string | null;
   professorResponsavelId: number;
   professorResponsavelNome: string;
   totalParticipantes: number;
   resumoNotificacao?: NotificacaoCampeonatoResultado | null;
+}
+
+export interface LancarResultadoCampeonatoRequest {
+  colocacaoEquipe: number | null;
+  resultadoEquipe: string;
+  observacaoResultado?: string | null;
+  encerrarCampeonato: boolean;
+  participantesIds?: number[];
 }
 
 export interface CampeonatoRequest {

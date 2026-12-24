@@ -10,6 +10,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface FrequenciaMapper {
 
+    @Mapping(target = "aulaId", source = "aula.id")
     @Mapping(target = "alunoId", source = "aluno.id")
     @Mapping(target = "alunoNome", source = "aluno.nome")
     @Mapping(target = "alunoCategoria", source = "aluno.categoria")

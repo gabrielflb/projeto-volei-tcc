@@ -8,8 +8,15 @@ import { FormFieldComponent } from '../../../../shared/components/form-field/for
 import { UiAlertComponent } from '../../../../shared/components/ui-alert/ui-alert.component';
 import { UiButtonComponent } from '../../../../shared/components/ui-button/ui-button.component';
 import { AuthService } from '../../../auth/services/auth.service';
+import { AlunoPerfil } from '../../../aluno/models/aluno.models';
+import { AlunoPerfilService } from '../../../aluno/services/aluno-perfil.service';
 import { DivisaoTurma } from '../../../precadastro/models/precadastro.models';
-import { Campeonato, GeneroCampeonato } from '../../models/campeonato.models';
+import { LancarResultadoCampeonatoModalComponent } from '../../components/lancar-resultado-modal/lancar-resultado-modal.component';
+import {
+  Campeonato,
+  GeneroCampeonato,
+  LancarResultadoCampeonatoRequest,
+} from '../../models/campeonato.models';
 import { CampeonatoService } from '../../services/campeonato.service';
 
 @Component({
@@ -22,6 +29,7 @@ import { CampeonatoService } from '../../services/campeonato.service';
     FormFieldComponent,
     UiButtonComponent,
     UiAlertComponent,
+    LancarResultadoCampeonatoModalComponent,
   ],
   template: `
     <app-shell
@@ -265,31 +273,96 @@ import { CampeonatoService } from '../../services/campeonato.service';
                   </p>
                   <p><strong class="text-slate-800 dark:text-zinc-200">Responsável:</strong> {{ camp.professorResponsavelNome }}</p>
                 </div>
+
+                @if (camp.resultadoEquipe) {
+                  <div
+                    class="mt-4 rounded-2xl border p-3.5"
+                    [class]="
+                      camp.colocacaoEquipe === 1
+                        ? 'border-amber-300 bg-amber-50/80 dark:border-amber-700/70 dark:bg-amber-950/30'
+                        : camp.colocacaoEquipe === 2
+                          ? 'border-slate-300 bg-slate-100/80 dark:border-zinc-700 dark:bg-zinc-800/70'
+                          : camp.colocacaoEquipe === 3
+                            ? 'border-orange-300 bg-orange-50/80 dark:border-orange-800/70 dark:bg-orange-950/30'
+                            : 'border-vpv-200 bg-vpv-50/70 dark:border-vpv-900/70 dark:bg-vpv-950/30'
+                    "
+                  >
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                      Resultado Oficial da Equipe
+                    </p>
+                    <p class="mt-1 text-sm font-black text-slate-900 dark:text-white">
+                      {{ badgeMedalha(camp.colocacaoEquipe) }} {{ camp.resultadoEquipe }}
+                    </p>
+                    @if (camp.observacaoResultado) {
+                      <p class="mt-1 text-xs text-slate-600 dark:text-zinc-300">
+                        {{ camp.observacaoResultado }}
+                      </p>
+                    }
+                  </div>
+                }
               </div>
 
-              <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs dark:border-zinc-800">
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 text-xs dark:border-zinc-800">
                 <span class="font-bold text-vpv-600 dark:text-vpv-400">
                   {{ camp.totalParticipantes }} inscrito(s)
                 </span>
-                <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {{ camp.ativo ? 'Ativo' : 'Encerrado' }}
-                </span>
+
+                <div class="flex items-center gap-2">
+                  @if (isProfessor()) {
+                    <button
+                      type="button"
+                      (click)="abrirModalResultado(camp)"
+                      class="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition"
+                      [class]="
+                        camp.ativo
+                          ? 'bg-vpv-600 text-white shadow-xs hover:bg-vpv-700'
+                          : 'border border-slate-200 bg-white text-slate-700 hover:border-vpv-400 hover:text-vpv-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                      "
+                    >
+                      {{ camp.resultadoEquipe ? 'Editar resultado' : 'Lançar resultado' }}
+                    </button>
+                  }
+                  <span
+                    class="rounded-full px-2.5 py-0.5 font-semibold"
+                    [class]="
+                      camp.ativo
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-300'
+                    "
+                  >
+                    {{ camp.ativo ? 'Aberto' : 'Encerrado' }}
+                  </span>
+                </div>
               </div>
             </article>
           }
         </section>
+      }
+
+      @if (campeonatoParaResultado()) {
+        <app-lancar-resultado-modal
+          [campeonato]="campeonatoParaResultado()!"
+          [alunos]="todosAlunos()"
+          [salvando]="salvandoResultado()"
+          (fechar)="campeonatoParaResultado.set(null)"
+          (salvar)="salvarResultadoCampeonato($event)"
+        />
       }
     </app-shell>
   `,
 })
 export class CampeonatosPageComponent implements OnInit {
   private readonly campeonatoService = inject(CampeonatoService);
+  private readonly alunoPerfilService = inject(AlunoPerfilService);
   private readonly authService = inject(AuthService);
 
   protected readonly isProfessor = this.authService.isProfessor;
   protected readonly campeonatos = signal<Campeonato[]>([]);
+  protected readonly todosAlunos = signal<AlunoPerfil[]>([]);
   protected readonly mostrarFormulario = signal<boolean>(false);
   protected readonly salvando = signal<boolean>(false);
+  protected readonly salvandoResultado = signal<boolean>(false);
+  protected readonly campeonatoParaResultado = signal<Campeonato | null>(null);
   protected readonly sucesso = signal<string>('');
   protected readonly erro = signal<string>('');
 
@@ -311,6 +384,48 @@ export class CampeonatosPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregar();
+    if (this.isProfessor()) {
+      this.alunoPerfilService.listarTodos().subscribe((lista) => this.todosAlunos.set(lista));
+    }
+  }
+
+  protected abrirModalResultado(camp: Campeonato): void {
+    this.erro.set('');
+    this.campeonatoParaResultado.set(camp);
+  }
+
+  protected salvarResultadoCampeonato(payload: LancarResultadoCampeonatoRequest): void {
+    const camp = this.campeonatoParaResultado();
+    if (!camp) return;
+
+    this.salvandoResultado.set(true);
+    this.erro.set('');
+    this.sucesso.set('');
+
+    this.campeonatoService
+      .lancarResultado(camp.id, payload)
+      .pipe(finalize(() => this.salvandoResultado.set(false)))
+      .subscribe({
+        next: (atualizado) => {
+          this.campeonatos.update((lista) =>
+            lista.map((item) => (item.id === atualizado.id ? atualizado : item)),
+          );
+          this.campeonatoParaResultado.set(null);
+          this.sucesso.set(
+            `Resultado "${atualizado.resultadoEquipe}" lançado em "${atualizado.nome}" e vinculado como conquista no perfil dos atletas participantes!`,
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.erro.set(err.error?.message || 'Não foi possível lançar o resultado do campeonato.');
+        },
+      });
+  }
+
+  protected badgeMedalha(colocacao?: number | null): string {
+    if (colocacao === 1) return '🥇';
+    if (colocacao === 2) return '🥈';
+    if (colocacao === 3) return '🥉';
+    return '🏆';
   }
 
   protected carregar(): void {

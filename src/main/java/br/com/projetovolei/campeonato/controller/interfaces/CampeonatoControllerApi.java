@@ -40,6 +40,12 @@ public interface CampeonatoControllerApi {
     @PreAuthorize("hasAuthority('SCOPE_ROLE_PROFESSOR')")
     ResponseEntity<CampeonatoResponseDto> alterarStatus(@PathVariable Long id, @RequestParam boolean ativo);
 
+    @PostMapping("/{id}/resultado")
+    @PreAuthorize("hasAuthority('SCOPE_ROLE_PROFESSOR')")
+    ResponseEntity<CampeonatoResponseDto> lancarResultado(
+            @PathVariable Long id,
+            @Valid @RequestBody LancarResultadoCampeonatoRequestDto request);
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('SCOPE_ROLE_PROFESSOR')")
     ResponseEntity<Void> remover(@PathVariable Long id);

@@ -47,4 +47,13 @@ public interface FrequenciaRepository extends JpaRepository<Frequencia, Long> {
     List<Frequencia> buscarPorAlunoNoPeriodo(@Param("alunoId") Long alunoId,
                                              @Param("dataInicio") LocalDate dataInicio,
                                              @Param("dataFim") LocalDate dataFim);
+    @Query("""
+            SELECT f FROM Frequencia f
+            JOIN FETCH f.aluno a
+            JOIN FETCH f.professorResponsavel p
+            JOIN FETCH p.usuario
+            WHERE f.aula.id IN :aulaIds
+            ORDER BY a.nome ASC
+            """)
+    List<Frequencia> buscarPorAulaIds(@Param("aulaIds") List<Long> aulaIds);
 }

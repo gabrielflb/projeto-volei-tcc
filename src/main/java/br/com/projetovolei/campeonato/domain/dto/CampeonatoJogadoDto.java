@@ -14,6 +14,7 @@ public record CampeonatoJogadoDto(
         LocalDate dataFim,
         DivisaoTurma divisaoTurma,
         GeneroTurma generoTurma,
+        Integer colocacaoEquipe,
         String posicaoJogada,
         String resultado,
         String observacao

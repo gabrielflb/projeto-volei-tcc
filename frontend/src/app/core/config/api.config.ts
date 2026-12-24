@@ -29,5 +29,6 @@ export const API_CONFIG = {
     campeonatos: '/campeonatos',
     noticias: '/noticias',
     materiais: '/materiais',
+    relatorios: '/relatorios',
   },
 } as const;

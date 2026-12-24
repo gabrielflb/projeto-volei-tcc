@@ -77,6 +77,22 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'chamada',
+    canActivate: [professorGuard],
+    loadComponent: () =>
+      import('./features/frequencia/pages/chamada-page/chamada-page.component').then(
+        (m) => m.ChamadaPageComponent,
+      ),
+  },
+  {
+    path: 'relatorios',
+    canActivate: [professorGuard],
+    loadComponent: () =>
+      import('./features/relatorio/pages/relatorios-page/relatorios-page.component').then(
+        (m) => m.RelatoriosPageComponent,
+      ),
+  },
+  {
     path: 'dashboard',
     canActivate: [professorGuard],
     loadComponent: () =>

@@ -1,5 +1,7 @@
 package br.com.projetovolei.frequencia.controller;
 
+import br.com.projetovolei.aluno.domain.enums.DivisaoTurma;
+import br.com.projetovolei.aluno.domain.enums.GeneroTurma;
 import br.com.projetovolei.frequencia.controller.interfaces.FrequenciaControllerApi;
 import br.com.projetovolei.frequencia.domain.dto.*;
 import br.com.projetovolei.frequencia.domain.enums.StatusPresenca;
@@ -38,6 +40,17 @@ public class FrequenciaControllerImpl implements FrequenciaControllerApi {
     @Override
     public ResponseEntity<List<FrequenciaResponseDto>> registrarChamadaEmLote(ChamadaLoteRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(frequenciaService.registrarChamadaEmLote(request));
+    }
+
+    @Override
+    public ResponseEntity<AulaChamadaResponseDto> lancarAulaChamada(LancarAulaChamadaRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(frequenciaService.lancarAulaChamada(request));
+    }
+
+    @Override
+    public ResponseEntity<List<AulaChamadaResponseDto>> listarAulasChamada(DivisaoTurma divisaoTurma,
+                                                                           GeneroTurma generoTurma) {
+        return ResponseEntity.ok(frequenciaService.listarAulasChamada(divisaoTurma, generoTurma));
     }
 
     @Override

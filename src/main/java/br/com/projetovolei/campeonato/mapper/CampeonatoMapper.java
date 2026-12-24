@@ -15,6 +15,10 @@ public interface CampeonatoMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "professorResponsavel", ignore = true)
     @Mapping(target = "ativo", ignore = true)
+    @Mapping(target = "colocacaoEquipe", ignore = true)
+    @Mapping(target = "resultadoEquipe", ignore = true)
+    @Mapping(target = "observacaoResultado", ignore = true)
+    @Mapping(target = "dataResultado", ignore = true)
     @Mapping(target = "dataCadastro", ignore = true)
     @Mapping(target = "participacoes", ignore = true)
     Campeonato toEntity(CampeonatoRequestDto dto);
@@ -30,6 +34,10 @@ public interface CampeonatoMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "professorResponsavel", ignore = true)
     @Mapping(target = "ativo", ignore = true)
+    @Mapping(target = "colocacaoEquipe", ignore = true)
+    @Mapping(target = "resultadoEquipe", ignore = true)
+    @Mapping(target = "observacaoResultado", ignore = true)
+    @Mapping(target = "dataResultado", ignore = true)
     @Mapping(target = "dataCadastro", ignore = true)
     @Mapping(target = "participacoes", ignore = true)
     void updateEntityFromDto(CampeonatoRequestDto dto, @MappingTarget Campeonato entity);
@@ -55,6 +63,8 @@ public interface CampeonatoMapper {
     @Mapping(target = "dataFim", source = "campeonato.dataFim")
     @Mapping(target = "divisaoTurma", source = "campeonato.divisaoTurma")
     @Mapping(target = "generoTurma", source = "campeonato.generoTurma")
+    @Mapping(target = "colocacaoEquipe", source = "campeonato.colocacaoEquipe")
+    @Mapping(target = "resultado", expression = "java(entity.getResultado() != null && !entity.getResultado().isBlank() ? entity.getResultado() : entity.getCampeonato().getResultadoEquipe())")
     CampeonatoJogadoDto toCampeonatoJogadoDto(ParticipacaoCampeonato entity);
 
     List<CampeonatoJogadoDto> toCampeonatoJogadoDtoList(List<ParticipacaoCampeonato> entities);

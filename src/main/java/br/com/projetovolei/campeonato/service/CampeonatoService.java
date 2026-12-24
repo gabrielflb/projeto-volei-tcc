@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -101,6 +102,56 @@ public class CampeonatoService {
         Campeonato existente = obterCampeonatoOuFalhar(id);
         existente.setAtivo(ativo);
         return campeonatoMapper.toResponseDto(campeonatoRepository.save(existente));
+    }
+
+    @Transactional
+    public CampeonatoResponseDto lancarResultado(Long campeonatoId, LancarResultadoCampeonatoRequestDto request) {
+        Campeonato campeonato = obterCampeonatoOuFalhar(campeonatoId);
+
+        String resultadoTexto = request.getResultadoEquipe().trim();
+        String observacaoTexto = (request.getObservacaoResultado() == null || request.getObservacaoResultado().isBlank())
+                ? null
+                : request.getObservacaoResultado().trim();
+
+        campeonato.setColocacaoEquipe(request.getColocacaoEquipe());
+        campeonato.setResultadoEquipe(resultadoTexto);
+        campeonato.setObservacaoResultado(observacaoTexto);
+        campeonato.setDataResultado(LocalDateTime.now());
+
+        if (!Boolean.FALSE.equals(request.getEncerrarCampeonato())) {
+            campeonato.setAtivo(Boolean.FALSE);
+        }
+
+        if (request.getParticipantesIds() != null && !request.getParticipantesIds().isEmpty()) {
+            Set<Long> idsUnicos = new LinkedHashSet<>(request.getParticipantesIds());
+            for (Long alunoId : idsUnicos) {
+                boolean jaInscrito = participacaoRepository.existsByCampeonatoIdAndAlunoId(campeonatoId, alunoId);
+                if (!jaInscrito) {
+                    Aluno aluno = alunoRepository.findById(alunoId)
+                            .orElseThrow(() -> new RegraNegocioException("Aluno não encontrado para o id: " + alunoId));
+                    ParticipacaoCampeonato novaParticipacao = ParticipacaoCampeonato.builder()
+                            .campeonato(campeonato)
+                            .aluno(aluno)
+                            .resultado(resultadoTexto)
+                            .observacao(observacaoTexto)
+                            .build();
+                    campeonato.getParticipacoes().add(participacaoRepository.save(novaParticipacao));
+                }
+            }
+        }
+
+        List<ParticipacaoCampeonato> participacoes = participacaoRepository.buscarPorCampeonato(campeonatoId);
+        for (ParticipacaoCampeonato participacao : participacoes) {
+            participacao.setResultado(resultadoTexto);
+            if (observacaoTexto != null && (participacao.getObservacao() == null || participacao.getObservacao().isBlank())) {
+                participacao.setObservacao(observacaoTexto);
+            }
+        }
+        if (!participacoes.isEmpty()) {
+            participacaoRepository.saveAll(participacoes);
+        }
+
+        return campeonatoMapper.toResponseDto(campeonatoRepository.save(campeonato));
     }
 
     @Transactional

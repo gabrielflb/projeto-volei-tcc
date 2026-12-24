@@ -1,14 +1,21 @@
-import { Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../features/auth/services/auth.service';
 import { BrandLogoComponent } from '../brand-logo/brand-logo.component';
+
+interface SidebarSubItem {
+  label: string;
+  route: string;
+  queryParams: Record<string, string>;
+}
 
 interface SidebarItem {
   label: string;
   route: string;
   exact?: boolean;
-  icon: 'dashboard' | 'alunos' | 'campeonatos' | 'materiais' | 'perfil' | 'noticias';
+  icon: 'dashboard' | 'chamada' | 'relatorios' | 'alunos' | 'campeonatos' | 'materiais' | 'perfil' | 'noticias';
   badge?: string;
+  children?: SidebarSubItem[];
 }
 
 @Component({
@@ -73,6 +80,59 @@ interface SidebarItem {
         }
 
         @for (item of menuItems(); track item.route) {
+          @if (item.children && !collapsed()) {
+            <div class="flex flex-col gap-1">
+              <button
+                type="button"
+                (click)="toggleRelatoriosMenu()"
+                [attr.aria-expanded]="relatoriosAberto()"
+                class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition"
+                [class]="
+                  estaEmRelatorios()
+                    ? 'bg-vpv-600 text-white shadow-sm shadow-vpv-600/25 hover:bg-vpv-700'
+                    : 'text-slate-600 hover:bg-vpv-50 hover:text-vpv-700 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-vpv-400'
+                "
+              >
+                <span class="flex min-w-0 items-center gap-3">
+                  <span class="shrink-0" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                  </span>
+                  <span class="truncate">{{ item.label }}</span>
+                </span>
+                <svg
+                  class="h-4 w-4 shrink-0 transition-transform duration-200"
+                  [class.rotate-180]="relatoriosAberto()"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill-rule="evenodd"
+                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+              </button>
+
+              @if (relatoriosAberto()) {
+                <div class="ml-4 flex flex-col gap-1 border-l-2 border-vpv-200 pl-3 dark:border-vpv-900">
+                  @for (sub of item.children; track sub.label) {
+                    <a
+                      [routerLink]="sub.route"
+                      [queryParams]="sub.queryParams"
+                      routerLinkActive="bg-vpv-50 font-bold text-vpv-700 dark:bg-vpv-950/60 dark:text-vpv-300"
+                      (click)="navegar.emit()"
+                      class="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-vpv-50/70 hover:text-vpv-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-vpv-300"
+                    >
+                      {{ sub.label }}
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
           <a
             [routerLink]="item.route"
             routerLinkActive="bg-vpv-600 text-white shadow-sm shadow-vpv-600/25 hover:bg-vpv-700 hover:text-white dark:bg-vpv-600 dark:text-white"
@@ -87,6 +147,16 @@ interface SidebarItem {
                 @case ('dashboard') {
                   <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                  </svg>
+                }
+                @case ('chamada') {
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M15.75 3.75h1.5a2.25 2.25 0 012.25 2.25v13.5a2.25 2.25 0 01-2.25 2.25H6.75a2.25 2.25 0 01-2.25-2.25V6a2.25 2.25 0 012.25-2.25h1.5m7.5 0a2.25 2.25 0 00-2.25-2.25h-3a2.25 2.25 0 00-2.25 2.25m7.5 0v1.5h-7.5v-1.5" />
+                  </svg>
+                }
+                @case ('relatorios') {
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
                   </svg>
                 }
                 @case ('alunos') {
@@ -121,6 +191,7 @@ interface SidebarItem {
               <span class="truncate">{{ item.label }}</span>
             }
           </a>
+          }
         }
       </nav>
 
@@ -157,6 +228,7 @@ interface SidebarItem {
 })
 export class AppSidebarComponent {
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly collapsed = input<boolean>(false);
   readonly showCollapseButton = input<boolean>(true);
@@ -165,14 +237,28 @@ export class AppSidebarComponent {
 
   protected readonly user = this.authService.currentUser;
   protected readonly isProfessor = this.authService.isProfessor;
+  protected readonly relatoriosAberto = signal<boolean>(this.router.url.startsWith('/relatorios'));
 
   protected readonly menuItems = computed<SidebarItem[]>(() => {
     if (this.authService.isProfessor()) {
       return [
         { label: 'Painel Master', route: '/dashboard', exact: true, icon: 'dashboard' },
+        { label: 'Lista de Presença', route: '/chamada', icon: 'chamada' },
         { label: 'Visualizar Alunos', route: '/alunos', icon: 'alunos' },
         { label: 'Campeonatos', route: '/campeonatos', icon: 'campeonatos' },
         { label: 'Materiais', route: '/materiais', icon: 'materiais' },
+        {
+          label: 'Relatórios',
+          route: '/relatorios',
+          icon: 'relatorios',
+          children: [
+            { label: 'Presença', route: '/relatorios', queryParams: { aba: 'presenca' } },
+            { label: 'Campeonatos', route: '/relatorios', queryParams: { aba: 'campeonatos' } },
+            { label: 'Materiais', route: '/relatorios', queryParams: { aba: 'materiais' } },
+            { label: 'Alunos por Idade', route: '/relatorios', queryParams: { aba: 'idade' } },
+            { label: 'Turmas', route: '/relatorios', queryParams: { aba: 'turmas' } },
+          ],
+        },
         { label: 'Meu Perfil', route: '/perfil-professor', icon: 'perfil' },
         { label: 'Site & Notícias', route: '/', exact: true, icon: 'noticias' },
       ];
@@ -184,6 +270,14 @@ export class AppSidebarComponent {
       { label: 'Site & Notícias', route: '/', exact: true, icon: 'noticias' },
     ];
   });
+
+  protected estaEmRelatorios(): boolean {
+    return this.router.url.startsWith('/relatorios');
+  }
+
+  protected toggleRelatoriosMenu(): void {
+    this.relatoriosAberto.update((v) => !v);
+  }
 
   protected logout(): void {
     this.authService.logout();

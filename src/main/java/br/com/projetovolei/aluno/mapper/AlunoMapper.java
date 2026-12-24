@@ -54,5 +54,7 @@ public interface AlunoMapper {
     @Mapping(target = "dataFim", source = "campeonato.dataFim")
     @Mapping(target = "divisaoTurma", source = "campeonato.divisaoTurma")
     @Mapping(target = "generoTurma", source = "campeonato.generoTurma")
+    @Mapping(target = "colocacaoEquipe", source = "campeonato.colocacaoEquipe")
+    @Mapping(target = "resultado", expression = "java(participacao.getResultado() != null && !participacao.getResultado().isBlank() ? participacao.getResultado() : participacao.getCampeonato().getResultadoEquipe())")
     CampeonatoJogadoDto toCampeonatoJogadoDto(ParticipacaoCampeonato participacao);
 }

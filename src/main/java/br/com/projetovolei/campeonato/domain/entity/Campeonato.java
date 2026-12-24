@@ -68,6 +68,18 @@ public class Campeonato {
     @Column(nullable = false)
     private Boolean ativo = Boolean.TRUE;
 
+    @Column(name = "colocacao_equipe")
+    private Integer colocacaoEquipe;
+
+    @Column(name = "resultado_equipe", length = 120)
+    private String resultadoEquipe;
+
+    @Column(name = "observacao_resultado", length = 500)
+    private String observacaoResultado;
+
+    @Column(name = "data_resultado")
+    private LocalDateTime dataResultado;
+
     @Column(name = "data_cadastro", nullable = false, updatable = false)
     private LocalDateTime dataCadastro;
 

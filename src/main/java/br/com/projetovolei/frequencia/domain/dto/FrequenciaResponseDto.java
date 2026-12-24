@@ -16,9 +16,11 @@ import java.time.LocalDateTime;
 public class FrequenciaResponseDto {
 
     private Long id;
+    private Long aulaId;
     private Long alunoId;
     private String alunoNome;
     private String alunoCategoria;
+    private Boolean alunoOutraTurma;
     private Long professorResponsavelId;
     private String professorResponsavelNome;
     private LocalDate dataTreino;

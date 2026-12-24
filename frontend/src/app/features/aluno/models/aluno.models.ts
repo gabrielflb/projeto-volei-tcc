@@ -9,6 +9,7 @@ export interface CampeonatoJogado {
   dataFim: string | null;
   divisaoTurma: DivisaoTurma | null;
   generoTurma: GeneroTurma | 'MISTO' | null;
+  colocacaoEquipe?: number | null;
   posicaoJogada: string | null;
   resultado: string | null;
   observacao: string | null;

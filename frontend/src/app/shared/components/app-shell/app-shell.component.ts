@@ -9,7 +9,7 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
   template: `
     <div class="flex min-h-screen bg-slate-50 transition-colors dark:bg-zinc-950">
       <!-- Desktop Persistent Sidebar -->
-      <div class="sticky top-0 hidden h-screen shrink-0 lg:flex">
+      <div class="sticky top-0 hidden h-screen shrink-0 print:hidden lg:flex">
         <app-sidebar
           [collapsed]="sidebarCollapsed()"
           (toggleCollapse)="sidebarCollapsed.set(!sidebarCollapsed())"
@@ -39,7 +39,7 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
       <!-- Main Flexible Content Column -->
       <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-4 py-3.5 backdrop-blur-md transition-colors dark:border-zinc-800/80 dark:bg-zinc-950/90 sm:px-6 lg:px-8">
+        <header class="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200/80 bg-white/90 px-4 py-3.5 backdrop-blur-md transition-colors print:hidden dark:border-zinc-800/80 dark:bg-zinc-950/90 sm:px-6 lg:px-8">
           <div class="flex min-w-0 items-center gap-3">
             <button
               type="button"

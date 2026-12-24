@@ -7,7 +7,9 @@ import br.com.projetovolei.aluno.repository.interfaces.AlunoRepository;
 import br.com.projetovolei.campeonato.domain.dto.CampeonatoRequestDto;
 import br.com.projetovolei.campeonato.domain.dto.CampeonatoResponseDto;
 import br.com.projetovolei.campeonato.domain.dto.InscricaoCampeonatoRequestDto;
+import br.com.projetovolei.campeonato.domain.dto.LancarResultadoCampeonatoRequestDto;
 import br.com.projetovolei.campeonato.domain.entity.Campeonato;
+import br.com.projetovolei.campeonato.domain.entity.ParticipacaoCampeonato;
 import br.com.projetovolei.campeonato.mapper.CampeonatoMapper;
 import br.com.projetovolei.campeonato.repository.interfaces.CampeonatoRepository;
 import br.com.projetovolei.campeonato.repository.interfaces.ParticipacaoCampeonatoRepository;
@@ -152,5 +154,53 @@ class CampeonatoServiceTest {
         assertThatThrownBy(() -> campeonatoService.inscreverAluno(10L, req))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessageContaining("Turma incompatível");
+    }
+
+    @Test
+    void deveLancarResultadoDaEquipeEPropagarConquistaParaParticipantes() {
+        Campeonato campeonato = Campeonato.builder()
+                .id(10L)
+                .nome("Copa VPV Juvenil Feminina")
+                .ativo(true)
+                .build();
+
+        Aluno aluna = Aluno.builder().id(1L).nome("Mariana Costa").ativo(true).build();
+        ParticipacaoCampeonato participacao = ParticipacaoCampeonato.builder()
+                .id(100L)
+                .campeonato(campeonato)
+                .aluno(aluna)
+                .resultado("Convocada")
+                .build();
+
+        when(campeonatoRepository.buscarPorIdDetalhado(10L)).thenReturn(Optional.of(campeonato));
+        when(participacaoRepository.buscarPorCampeonato(10L)).thenReturn(List.of(participacao));
+        when(participacaoRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(campeonatoRepository.save(any(Campeonato.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(campeonatoMapper.toResponseDto(any(Campeonato.class))).thenAnswer(inv -> {
+            Campeonato c = inv.getArgument(0);
+            return CampeonatoResponseDto.builder()
+                    .id(c.getId())
+                    .nome(c.getNome())
+                    .ativo(c.getAtivo())
+                    .colocacaoEquipe(c.getColocacaoEquipe())
+                    .resultadoEquipe(c.getResultadoEquipe())
+                    .observacaoResultado(c.getObservacaoResultado())
+                    .build();
+        });
+
+        LancarResultadoCampeonatoRequestDto request = LancarResultadoCampeonatoRequestDto.builder()
+                .colocacaoEquipe(1)
+                .resultadoEquipe("1º Lugar · Campeão")
+                .observacaoResultado("Equipe invicta no torneio!")
+                .encerrarCampeonato(true)
+                .build();
+
+        CampeonatoResponseDto response = campeonatoService.lancarResultado(10L, request);
+
+        assertThat(response.getAtivo()).isFalse();
+        assertThat(response.getColocacaoEquipe()).isEqualTo(1);
+        assertThat(response.getResultadoEquipe()).isEqualTo("1º Lugar · Campeão");
+        assertThat(participacao.getResultado()).isEqualTo("1º Lugar · Campeão");
+        assertThat(participacao.getObservacao()).isEqualTo("Equipe invicta no torneio!");
     }
 }
